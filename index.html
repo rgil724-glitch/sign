@@ -1,0 +1,288 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com; worker-src blob: https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: blob: https://fonts.gstatic.com; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com https://cdnjs.cloudflare.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>מילוי וחתימה</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap">
+<style>
+:root{--ink:#17223f;--muted:#5d6680;--line:#d9deea;--bg:#eef1f7;--card:#fff;--blue:#2647c8;--blue-d:#1c369e;--flag:#ffd94a;--flag-soft:#fff3b8;--red:#b3261e;--green:#18734a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,"Arial Hebrew",Arial,sans-serif}
+h1,h2,h3,p{margin:0}h1{font-size:24px;line-height:1.25}h2{font-size:18px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid #8fa5ff;outline-offset:2px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 16px;min-height:42px;font-weight:500;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn:hover{border-color:#9aa6c4}.btn.main{background:var(--blue);border-color:var(--blue);color:#fff}.btn.main:hover{background:var(--blue-d)}
+.btn.quiet{border-color:transparent;background:none;color:var(--muted)}.btn.quiet:hover{color:var(--red)}
+.btn:disabled{opacity:.55;cursor:default}
+input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;border:1px solid #b9c1d6;border-radius:8px;padding:9px 12px;background:#fff;min-height:44px}
+textarea{min-height:88px;resize:vertical}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--blue);flex:none;margin:2px 0}
+label.f{display:block;font-weight:500}label.f>span{display:block;margin-bottom:4px}
+label.c{display:flex;gap:10px;align-items:flex-start}
+.err{color:var(--red);font-size:14px;min-height:0}.muted{color:var(--muted)}
+.top{background:var(--ink);color:#fff;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top h1{font-size:18px;margin-inline-end:auto}.top a{color:#fff;text-underline-offset:4px}
+.wrap{max-width:1040px;margin:0 auto;padding:32px 24px}
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}.head h1{margin-inline-end:auto;overflow-wrap:anywhere}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}.panel+.panel{margin-top:16px}
+.list{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:flex;gap:12px;align-items:center;padding:14px 20px;flex-wrap:wrap}.row+.row{border-top:1px solid var(--line)}
+.row .grow{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}.row strong{font-weight:600}
+.empty{padding:48px 24px;text-align:center}.empty p{margin:6px 0 18px;color:var(--muted)}
+.state{font-size:14px;font-weight:500;padding:2px 10px;border-radius:6px;background:#e8ebf3}.state.signed{background:#dcf1e6;color:var(--green)}.state.opened{background:var(--flag-soft)}.state.cancelled{color:var(--muted)}
+.warn{background:var(--flag-soft);padding:12px 24px;text-align:center}
+.linkbox{display:flex;gap:8px;margin-top:12px}.linkbox input{direction:ltr;text-align:left}
+.grid2{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:12px 20px;z-index:50;max-width:calc(100vw - 32px)}.toast.bad{background:var(--red)}
+.loading{padding:80px 24px;text-align:center;color:var(--muted)}
+/* מסמך */
+.page{position:relative;background:#fff;margin:0 auto 16px;box-shadow:0 1px 5px #17223f30;direction:ltr}
+.page canvas{display:block;width:100%;height:100%}
+.mark{position:absolute;background:#ffd94a80;border:1.5px solid #c99a00;border-radius:3px;font-size:12px;line-height:1.2;overflow:hidden;display:flex;align-items:center;justify-content:center;direction:rtl;color:var(--ink);padding:0 2px}
+/* עורך */
+.editor{display:grid;grid-template-columns:270px minmax(0,1fr);height:calc(100vh - 66px);height:calc(100dvh - 66px)}
+.side{background:#fff;border-inline-end:1px solid var(--line);padding:20px;overflow:auto}.side h2{margin-bottom:4px}.side .muted{font-size:14px;margin-bottom:12px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:24px}.tools button{padding:6px;min-height:42px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:15px}
+.tools button:hover{border-color:#c99a00}.tools button[aria-pressed=true]{background:var(--flag);border-color:#c99a00;font-weight:600}
+.props{display:grid;gap:14px;border-top:1px solid var(--line);padding-top:18px}
+.canvas{overflow:auto;padding:24px}.canvas .page{width:min(100%,820px)}.canvas.placing .page{cursor:crosshair}
+.canvas .mark{cursor:move;touch-action:none;user-select:none}.mark.sel{outline:3px solid var(--blue);z-index:2}
+.mark .grip{position:absolute;right:0;bottom:0;width:14px;height:14px;background:var(--blue);cursor:nwse-resize;touch-action:none}
+/* חתימה */
+.sign{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;max-width:1280px;margin:0 auto;padding:24px;align-items:start}
+.sign .form{background:#fff;border-radius:12px;border:1px solid var(--line);padding:24px;display:grid;gap:18px;position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto}
+.sign .mark.full{background:none;border-color:transparent;color:#122155}.sign .mark.full img{width:100%;height:100%;object-fit:contain}
+.sign .mark.full.rtl{justify-content:flex-end;direction:ltr}.sign .mark.full span{direction:rtl;unicode-bidi:plaintext}
+.signbtn{width:100%;height:96px;border:2px dashed #c99a00;border-radius:8px;background:var(--flag-soft);font-weight:600}.signbtn img{max-width:100%;max-height:80px}
+dialog{border:0;border-radius:12px;padding:20px;width:min(620px,calc(100vw - 24px));color:var(--ink)}dialog::backdrop{background:#17223f99}
+.pad{width:100%;height:230px;border:1px solid #b9c1d6;border-radius:8px;margin:14px 0;touch-action:none;display:block;background:linear-gradient(#b9c1d6,#b9c1d6) center 78%/88% 1px no-repeat #fff}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.done{width:min(520px,calc(100% - 24px));margin:12vh auto;padding:36px 28px;text-align:center;background:#fff;border-radius:12px;border:1px solid var(--line)}.done p{margin:10px 0 22px;overflow-wrap:anywhere}
+.switch{display:none}
+@media(max-width:860px){
+ .sign{display:block;padding:12px}.sign .form{position:static;max-height:none;padding:18px}
+ .switch{display:grid;grid-template-columns:1fr 1fr;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 12px;gap:8px}.switch [aria-pressed=true]{background:var(--ink);color:#fff}
+ .sign.show-doc .form,.sign:not(.show-doc) .doc{display:none}
+ .grid2{grid-template-columns:1fr}.wrap{padding:20px 14px}.top{padding:12px 14px}
+ .editor{display:flex;flex-direction:column;height:auto}.side{max-height:46vh;position:sticky;top:0;z-index:4;padding:14px;border-bottom:1px solid var(--line)}.canvas{padding:12px}.tools{grid-template-columns:repeat(3,1fr);margin-bottom:14px}
+}
+</style><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script></head><body>
+<p id="load" class="loading">טוען את המסמך…</p>
+<nav id="switch" class="switch" hidden><button type="button" class="btn" id="toDoc">המסמך</button><button type="button" class="btn" id="toForm">מילוי וחתימה</button></nav>
+<main id="sign" class="sign show-doc" hidden><section class="doc" id="doc" aria-label="המסמך"></section><form class="form" id="form" novalidate></form></main>
+<dialog id="dlg" aria-labelledby="dlgt"><h2 id="dlgt">חתימה</h2><p class="muted">חותמים עם האצבע או עם העכבר.</p><canvas id="pad" class="pad"></canvas>
+<div class="acts"><button type="button" class="btn main" id="ok">אישור החתימה</button><button type="button" class="btn" id="clear">ניקוי</button><button type="button" class="btn quiet" id="close">סגירה</button></div></dialog>
+<script>
+// קוד משותף לשרת ולדפדפן: סוגי שדות ובדיקות תקינות
+var FIELD_TYPES = {
+  fullName: 'שם מלא', idNumber: 'תעודת זהות', email: 'מייל', phone: 'טלפון',
+  text: 'טקסט קצר', textarea: 'טקסט ארוך', date: 'תאריך', checkbox: 'תיבת סימון',
+  select: 'בחירה מרשימה', signature: 'חתימה'
+};
+var IDENTIFIER_TYPES = ['email', 'phone', 'idNumber'];
+
+function validIsraeliId(v) {
+  if (!/^\d{5,9}$/.test(v)) return false;
+  v = ('000000000' + v).slice(-9);
+  var sum = 0;
+  for (var i = 0; i < 9; i++) {
+    var n = Number(v[i]) * (i % 2 + 1);
+    sum += n > 9 ? n - 9 : n;
+  }
+  return sum > 0 && sum % 10 === 0;
+}
+
+// מחזיר הודעת שגיאה, או מחרוזת ריקה כשהערך תקין
+function fieldError(field, value) {
+  if (field.type === 'checkbox') return field.required && value !== true ? 'צריך לסמן את התיבה' : '';
+  var v = String(value == null ? '' : value).trim();
+  if (!v) return field.required ? (field.type === 'signature' ? 'חסרה חתימה' : 'שדה חובה') : '';
+  switch (field.type) {
+    case 'signature':
+      return /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(v) && v.length < 700000 ? '' : 'החתימה לא תקינה, צריך לחתום שוב';
+    case 'idNumber': return validIsraeliId(v) ? '' : 'מספר תעודת הזהות לא תקין';
+    case 'email': return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && v.length <= 254 ? '' : 'כתובת המייל לא תקינה';
+    case 'phone': return /^\+?[\d\-\s()]{9,20}$/.test(v) && v.replace(/\D/g, '').length >= 9 ? '' : 'מספר הטלפון לא תקין';
+    case 'date':
+      var d = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T00:00:00Z') : null;
+      return d && !isNaN(d) && d.toISOString().slice(0, 10) === v ? '' : 'התאריך לא תקין';
+    case 'select': return (field.options || []).indexOf(v) >= 0 ? '' : 'צריך לבחור ערך מהרשימה';
+    case 'textarea': return v.length <= 1000 ? '' : 'הטקסט ארוך מדי';
+    default: return v.length <= 200 ? '' : 'הטקסט ארוך מדי';
+  }
+}
+
+// בדיקת מיפוי לפני שמירה
+function mappingError(fields, identifierFieldId) {
+  if (!fields.length) return 'צריך למקם לפחות שדה אחד על המסמך';
+  var count = function (t) { return fields.filter(function (f) { return f.type === t; }).length; };
+  if (count('fullName') !== 1) return 'צריך למקם שדה "שם מלא" אחד בדיוק';
+  if (!count('signature')) return 'צריך למקם לפחות שדה חתימה אחד';
+  if (!fields.some(function (f) { return f.type === 'signature' && f.required; })) return 'לפחות חתימה אחת חייבת להיות חובה';
+  var idf = fields.filter(function (f) { return f.id === identifierFieldId; })[0];
+  if (!idf || IDENTIFIER_TYPES.indexOf(idf.type) < 0) return 'צריך למקם שדה מייל, טלפון או תעודת זהות ולסמן אותו כמזהה';
+  for (var i = 0; i < fields.length; i++) {
+    if (!String(fields[i].label || '').trim()) return 'יש שדה בלי שם';
+    if (fields[i].type === 'select' && !(fields[i].options || []).length) return 'חסרות אפשרויות בשדה "' + fields[i].label + '"';
+  }
+  return '';
+}
+
+function $(id) { return document.getElementById(id); }
+function call(fn, action, args) {
+  return new Promise(function (resolve, reject) {
+    if (window.signerBackend) return postToBackend(action, args).then(function (r) { r && r.ok ? resolve(r.data) : reject(new Error(r && r.error || 'לא התקבלה תשובה. אפשר לנסות שוב')); }, function () { reject(new Error('אין חיבור לשרת. אפשר לבדוק את האינטרנט ולנסות שוב')); });
+    google.script.run
+      .withSuccessHandler(function (r) { r && r.ok ? resolve(r.data) : reject(new Error(r && r.error || 'לא התקבלה תשובה. אפשר לנסות שוב')); })
+      .withFailureHandler(function () { reject(new Error('אין חיבור לשרת. אפשר לבדוק את האינטרנט ולנסות שוב')); })[fn](action, args);
+  });
+}
+// בעמוד העצמאי: פנייה בלי עוגיות, כך שחשבונות הגוגל שמחוברים בדפדפן לא משפיעים
+function postToBackend(action, args) {
+  return fetch('https://script.google.com/macros/s/' + window.signerBackend + '/exec', {
+    method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, args: args })
+  }).then(function (r) { return r.json(); });
+}
+// בונה אלמנט. טקסט נכנס תמיד כטקסט ולא כ-HTML
+function el(tag, props) {
+  var n = document.createElement(tag);
+  Object.keys(props || {}).forEach(function (k) {
+    if (k === 'on') Object.keys(props.on).forEach(function (e) { n.addEventListener(e, props.on[e]); });
+    else if (k in n) n[k] = props[k]; else n.setAttribute(k, props[k]);
+  });
+  for (var i = 2; i < arguments.length; i++) if (arguments[i] != null) n.append(arguments[i]);
+  return n;
+}
+function toast(msg, bad) {
+  document.querySelectorAll('.toast').forEach(function (t) { t.remove(); });
+  var t = el('div', { className: 'toast' + (bad ? ' bad' : ''), role: bad ? 'alert' : 'status', textContent: msg });
+  (document.querySelector('dialog[open]') || document.body).append(t); setTimeout(function () { t.remove(); }, bad ? 6000 : 3000);
+}
+async function busy(btn, label, fn) {
+  var old = btn.textContent; btn.disabled = true; btn.textContent = label;
+  try { return await fn(); } catch (e) { toast(e.message, true); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+function fromBase64(b) { var s = atob(b), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+async function renderPdf(base64, box) {
+  if (!window.pdfjsLib) throw new Error('תצוגת המסמך לא נטענה. אפשר לרענן את העמוד');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  var pdf = await pdfjsLib.getDocument({ data: fromBase64(base64), isEvalSupported: false }).promise, pages = [];
+  for (var i = 1; i <= pdf.numPages; i++) {
+    var p = await pdf.getPage(i), base = p.getViewport({ scale: 1 });
+    var vp = p.getViewport({ scale: 1500 / Math.max(base.width, base.height) });
+    var canvas = el('canvas', { width: Math.floor(vp.width), height: Math.floor(vp.height) });
+    var wrap = el('div', { className: 'page' }, canvas);
+    wrap.style.aspectRatio = base.width + '/' + base.height;
+    box.append(wrap);
+    await p.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    pages.push(wrap);
+  }
+  return pages;
+}
+function place(node, f) { node.style.left = f.x * 100 + '%'; node.style.top = f.y * 100 + '%'; node.style.width = f.w * 100 + '%'; node.style.height = f.h * 100 + '%'; }
+</script>
+<script>
+var token, data, values = {}, marks = {}, errs = {}, signSlots = {}, target = null, sending = false;
+var submissionId = crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, function (c) { return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16); });
+if (window.google && google.script) google.script.url.getLocation(function (loc) { token = loc.parameter.t; start(); });
+else {
+  var m = /^#([A-Za-z0-9_-]{20,120})\.([0-9a-f]{64})$/.exec(location.hash);
+  window.addEventListener('hashchange', function () { location.reload(); });
+  if (m) { window.signerBackend = m[1]; token = m[2]; }
+  window.addEventListener('DOMContentLoaded', function () { m ? start() : message('הקישור לא מלא', 'צריך לפתוח את הקישור המלא שקיבלת, או לבקש שישלחו אותו שוב.'); });
+}
+function message(title, text, extra) {
+  document.body.replaceChildren(el('main', { className: 'done' }, el('h1', { textContent: title }), el('p', { textContent: text }), extra || null)); window.scrollTo(0, 0);
+}
+function view(doc) { $('sign').classList.toggle('show-doc', doc); $('toDoc').setAttribute('aria-pressed', doc); $('toForm').setAttribute('aria-pressed', !doc); window.scrollTo(0, 0); }
+$('toDoc').onclick = function () { view(true); }; $('toForm').onclick = function () { view(false); };
+
+async function start() {
+  try { data = await call('signerApi', 'open', { token: token }); }
+  catch (e) { return message('אי אפשר לפתוח את המסמך', e.message); }
+  document.title = data.name;
+  var form = $('form'); form.append(el('h1', { textContent: data.name }));
+  // ההסכמה והשדות מוצגים לפי הסדר שלהם במסמך
+  data.fields.sort(function (a, b) { return a.page - b.page || (Math.abs(a.y - b.y) > .015 ? a.y - b.y : b.x - a.x); });
+  data.fields.forEach(function (f) { values[f.id] = f.type === 'checkbox' ? false : data.prefill[f.id] || ''; form.append(control(f)); });
+  var consent = el('input', { type: 'checkbox', id: 'consent' }), send = el('button', { className: 'btn main', textContent: 'חתימה ושליחה' });
+  form.append(el('label', { className: 'c' }, consent, el('span', { textContent: 'קראתי את המסמך ואני מאשר/ת לחתום עליו אלקטרונית' })), send);
+  form.onsubmit = function (e) { e.preventDefault(); submit(send); };
+  $('load').hidden = true; $('sign').hidden = false; $('switch').hidden = false; view(true);
+  try {
+    var pages = await renderPdf(data.pdf, $('doc'));
+    data.fields.forEach(function (f) { var m = marks[f.id] = el('div', { className: 'mark' }); place(m, f); m.onclick = function () { focusField(f); }; pages[f.page].append(m); paint(f); });
+  } catch (e) { console.error(e); message('המסמך לא נטען', 'אי אפשר לחתום בלי לראות את המסמך. אפשר לרענן את העמוד ולנסות שוב.'); }
+}
+function control(f) {
+  var id = 'i_' + f.id, err = errs[f.id] = el('div', { className: 'err', id: id + '_e' }), label = f.label + (f.required ? ' *' : ''), input;
+  function set(v) { values[f.id] = v; err.textContent = ''; input.removeAttribute('aria-invalid'); paint(f); }
+  if (f.type === 'signature') {
+    input = el('button', { type: 'button', id: id, className: 'signbtn', textContent: 'לחיצה לחתימה', on: { click: function () { openPad(f); } } });
+    input.setAttribute('aria-label', label + ', לחיצה לחתימה'); signSlots[f.id] = input;
+    return el('div', {}, el('div', { textContent: label }), input, err);
+  }
+  if (f.type === 'checkbox') {
+    input = el('input', { type: 'checkbox', id: id, on: { change: function () { set(input.checked); } } });
+    return el('div', {}, el('label', { className: 'c' }, input, el('span', { textContent: label })), err);
+  }
+  if (f.type === 'select') { input = el('select', { id: id }, el('option', { value: '', textContent: 'בחירה' })); f.options.forEach(function (o) { input.append(el('option', { value: o, textContent: o })); }); }
+  else if (f.type === 'textarea') input = el('textarea', { id: id, maxLength: 1000 });
+  else {
+    input = el('input', { id: id, type: { email: 'email', phone: 'tel', date: 'date' }[f.type] || 'text', maxLength: 254 });
+    if (f.type === 'idNumber') input.inputMode = 'numeric';
+    input.autocomplete = { email: 'email', phone: 'tel', fullName: 'name' }[f.type] || 'off';
+    if (f.type === 'email' || f.type === 'phone') { input.dir = 'ltr'; input.style.textAlign = 'right'; }
+  }
+  input.value = values[f.id]; input.setAttribute('aria-describedby', id + '_e');
+  input.addEventListener('input', function () { set(input.value); });
+  input.addEventListener('blur', function () { if (input.value) err.textContent = fieldError(f, input.value); });
+  return el('div', {}, el('label', { className: 'f' }, el('span', { textContent: label }), input), err);
+}
+function paint(f) {
+  var m = marks[f.id], v = values[f.id]; if (!m) return;
+  m.className = 'mark' + (v ? ' full' : '') + (v && /[\u0590-\u05FF]/.test(f.label + v) && f.type !== 'signature' && f.type !== 'checkbox' ? ' rtl' : '');
+  m.replaceChildren(f.type === 'signature' && v ? el('img', { src: v, alt: 'החתימה' }) : el('span', { textContent: f.type === 'checkbox' ? (v ? '✓' : '') : f.type === 'date' && v ? v.split('-').reverse().join('/') : v || f.label }));
+}
+function focusField(f) { view(false); var i = $('i_' + f.id); i.scrollIntoView({ block: 'center' }); i.focus(); if (f.type === 'signature') openPad(f); }
+
+// לוח חתימה
+var pad = $('pad'), ctx, strokes = [], cur = null;
+function openPad(f) { target = f; $('dlg').showModal(); var r = pad.getBoundingClientRect(), k = 2; pad.width = r.width * k; pad.height = r.height * k; ctx = pad.getContext('2d'); ctx.scale(k, k); ctx.lineWidth = 2.6; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#122155'; strokes = []; cur = null; }
+function pt(e) { var r = pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+pad.onpointerdown = function (e) { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) {} cur = [pt(e)]; strokes.push(cur); };
+pad.onpointermove = function (e) { if (!cur) return; var a = cur[cur.length - 1], b = pt(e); cur.push(b); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
+pad.onpointerup = pad.onpointercancel = function () { cur = null; };
+$('clear').onclick = function () { strokes = []; ctx.clearRect(0, 0, pad.width, pad.height); };
+$('close').onclick = function () { $('dlg').close(); };
+$('ok').onclick = function () {
+  var all = strokes.flat(), xs = all.map(function (p) { return p[0]; }), ys = all.map(function (p) { return p[1]; });
+  var x = Math.min.apply(null, xs), y = Math.min.apply(null, ys), w = Math.max.apply(null, xs) - x, h = Math.max.apply(null, ys) - y;
+  if (all.length < 5 || w + h < 30) return toast('צריך לחתום בתוך המסגרת', true);
+  var out = el('canvas', { width: (w + 12) * 2, height: (h + 12) * 2 });
+  out.getContext('2d').drawImage(pad, (x - 6) * 2, (y - 6) * 2, out.width, out.height, 0, 0, out.width, out.height);
+  var url = out.toDataURL('image/png');
+  // אותה חתימה נכנסת גם לשאר שדות החתימה הריקים
+  data.fields.forEach(function (f) {
+    if (f.type !== 'signature' || (f !== target && (values[f.id] || !f.required))) return;
+    values[f.id] = url; errs[f.id].textContent = ''; signSlots[f.id].replaceChildren(el('img', { src: url, alt: 'החתימה שלך, לחיצה לשינוי' })); paint(f);
+  });
+  $('dlg').close();
+};
+async function submit(btn) {
+  if (sending) return;
+  var first = null;
+  data.fields.forEach(function (f) { var e = fieldError(f, values[f.id]); errs[f.id].textContent = e; if (e) { $('i_' + f.id).setAttribute('aria-invalid', 'true'); first = first || f; } });
+  if (first) { var i = $('i_' + first.id); i.scrollIntoView({ block: 'center' }); i.focus(); return toast('יש שדות שצריך להשלים או לתקן', true); }
+  if (!$('consent').checked) { $('consent').focus(); return toast('צריך לאשר שקראת את המסמך', true); }
+  sending = true;
+  await busy(btn, 'שולח, זה יכול לקחת כמה שניות…', async function () {
+    var r = await call('signerApi', 'submit', { token: token, version: data.version, values: values, consent: true, submissionId: submissionId, userAgent: navigator.userAgent });
+    var a = null;
+    if (r.pdf) a = el('a', { className: 'btn main', textContent: 'הורדת העותק החתום', download: r.fileName, href: URL.createObjectURL(new Blob([fromBase64(r.pdf)], { type: 'application/pdf' })) });
+    message('המסמך נחתם', '"' + data.name + '" נחתם ונשמר.' + (a ? ' כדאי להוריד עותק, כי הקישור להורדה זמין רק עכשיו.' : ''), a);
+  });
+  sending = false;
+}
+</script></body></html>
